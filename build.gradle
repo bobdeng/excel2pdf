@@ -1,0 +1,53 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = 'cn.beagile.lib'
+version = '1.0.0-SNAPSHOT'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    // 优先 Maven Central(JitPack 等境外构建环境)；本机连不上 Central 时 Gradle 会自动回落到阿里云镜像
+    mavenCentral()
+    maven { url 'https://maven.aliyun.com/repository/central' }
+    maven { url 'https://maven.aliyun.com/repository/public' }
+}
+
+apply from: "$rootDir/gradle/config/script/coverage.gradle"
+
+dependencies {
+    // PDFBox 与 POI 出现在公开 API 签名中(Workbook / OutputStream / PDFont),因此使用 api
+    api 'org.apache.poi:poi:5.4.0'
+    api 'org.apache.poi:poi-ooxml:5.4.0'
+    api 'org.apache.pdfbox:pdfbox:3.0.1'
+
+    testImplementation platform('org.junit:junit-bom:5.10.1')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core:3.24.2'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId = 'cn.beagile.lib'
+            artifactId = 'excel2pdf'
+            version = '1.0.0'
+            from components.java
+        }
+    }
+}
+
+tasks.jar {
+    dependsOn(test)
+    enabled = true
+    archiveClassifier = ''
+}

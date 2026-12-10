@@ -350,11 +350,10 @@ public class CellTextRenderer {
             int codePoint = text.codePointAt(i);
             String charStr = new String(Character.toChars(codePoint));
 
-            try {
-                font.encode(charStr);
+            if (FontCapability.canRenderCharacter(font, charStr)) {
                 result.append(charStr);
-            } catch (Exception e) {
-                LOGGER.log(Level.FINE, "code: " + codePoint + "  message: " + e.getMessage());
+            } else {
+                LOGGER.log(Level.FINE, "font cannot render code point: " + codePoint);
                 result.append('?');
             }
 
@@ -373,12 +372,7 @@ public class CellTextRenderer {
     }
 
     private static boolean canFontRenderCharacter(PDFont font, String character) {
-        try {
-            font.encode(character);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return FontCapability.canRenderCharacter(font, character);
     }
 
     private static List<String> wrapTextForFallback(String text, PDFont primaryFont, float fontSize, float maxWidth) throws Exception {

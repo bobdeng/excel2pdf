@@ -290,6 +290,39 @@ class ExcelToPdfConverterTest {
         }
     }
 
+    @Test
+    void shouldConvertTextWithNonBmpCharacterThatCjkFontCannotWrite() throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("sheet");
+            sheet.setColumnWidth(0, 30 * 256);
+            sheet.createRow(0).createCell(0).setCellValue("\uD83C\uDD55 达能");
+
+            ByteArrayOutputStream pdfBytes = new ByteArrayOutputStream();
+            new ExcelToPdfConverter(workbook, null).convertToPdf(pdfBytes);
+
+            try (PDDocument document = Loader.loadPDF(pdfBytes.toByteArray())) {
+                assertTrue(extractText(document, 1, 1).contains("达能"), "字体写不了的非 BMP 字符应被丢弃，其余文字照常输出");
+            }
+        }
+    }
+
+    @Test
+    void shouldConvertWatermarkWithNonBmpCharacter() throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("sheet");
+            sheet.setColumnWidth(0, 30 * 256);
+            sheet.createRow(0).createCell(0).setCellValue("内容");
+
+            ByteArrayOutputStream pdfBytes = new ByteArrayOutputStream();
+            new ExcelToPdfConverter(workbook, "\uD83C\uDD55 水印").convertToPdf(pdfBytes);
+
+            try (PDDocument document = Loader.loadPDF(pdfBytes.toByteArray())) {
+                String all = extractText(document, 1, 1).replaceAll("\\s", "");
+                assertTrue(all.contains("水印"), "水印里出现字体写不了的字符时不应整块水印丢失");
+            }
+        }
+    }
+
     private XSSFWorkbook createGrWorkbook(int listRows) {
         XSSFWorkbook workbook = new XSSFWorkbook();
         Sheet sheet = workbook.createSheet("sheet");

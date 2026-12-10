@@ -138,20 +138,9 @@ public class WatermarkRenderer {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
-            String cpStr = new String(Character.toChars(cp));
-            try {
-                if (font != null && cp <= 127) {
-                    result.append(cpStr);
-                } else if (font != null) {
-                    font.encode(cpStr);
-                    result.append(cpStr);
-                } else {
-                    result.append(cpStr);
-                }
-            } catch (Exception e) {
-                result.append('?');
-            }
-            i++;
+            String character = new String(Character.toChars(cp));
+            result.append(font == null || FontCapability.canRenderCharacter(font, character) ? character : "?");
+            i += Character.charCount(cp);
         }
         return result.toString();
     }

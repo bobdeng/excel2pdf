@@ -12,14 +12,14 @@
 - 公式计算（复用 POI 的 FormulaEvaluator，失败时回退到缓存值）
 - 内嵌图片（按锚点所在行落到对应页面）
 - 水印（30° 倾斜平铺，半透明）
-- 中文字体随包分发，不依赖操作系统字体
+- 中文字体随包分发，不依赖操作系统字体；emoji 由内置 Emoji 字体回退渲染，字体写不了的字符自动丢弃而不是中断转换
 - 页面高度随内容自适应，超出上限自动分页且不拆行
 - 只内嵌用到的字形，PDF 体积可控
 
 ## 坐标
 
 ```groovy
-implementation 'cn.beagile.lib:excel2pdf:1.0.1'
+implementation 'cn.beagile.lib:excel2pdf:1.0.2'
 ```
 
 经 JitPack 使用：
@@ -30,7 +30,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.bobdeng:excel2pdf:1.0.1'
+    implementation 'com.github.bobdeng:excel2pdf:1.0.2'
 }
 ```
 
@@ -108,12 +108,12 @@ ExcelToPdfConverter.create(workbook, options).convertToPdf(outputStream);
 ./gradlew publish            # 发布到 mavenLocal 之外的仓库（按需配置）
 ```
 
-发布坐标：`cn.beagile.lib:excel2pdf:1.0.1`。
+发布坐标：`cn.beagile.lib:excel2pdf:1.0.2`。
 
 JitPack 发布需要仓库根目录有 `jitpack.yml`（已包含，指定 JDK 17），并打上同名版本标签：
 
 ```bash
-git tag 1.0.1 && git push origin 1.0.1
+git tag 1.0.2 && git push origin 1.0.2
 ```
 
 JitPack 首次构建需要几分钟，之后会缓存；构建成功后即可通过上面的坐标引用。

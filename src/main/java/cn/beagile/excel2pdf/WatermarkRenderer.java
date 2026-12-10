@@ -138,10 +138,6 @@ public class WatermarkRenderer {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
-            if (Character.charCount(cp) > 1) {
-                i += 2;
-                continue;
-            }
             String cpStr = new String(Character.toChars(cp));
             try {
                 if (font != null && cp <= 127) {

@@ -4,13 +4,17 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -19,7 +23,9 @@ import org.apache.poi.xssf.usermodel.XSSFDrawing;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
+import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -245,6 +251,41 @@ class ExcelToPdfConverterTest {
             try (PDDocument document = Loader.loadPDF(pdfBytes.toByteArray())) {
                 float expectedWidth = sheet.getColumnWidthInPixels(0) * 72.0f / 96.0f + 2 * 40f;
                 assertEquals(expectedWidth, document.getPage(0).getMediaBox().getWidth(), 0.5f);
+            }
+        }
+    }
+
+    @Test
+    void shouldRenderEmojiWithFallbackFont() throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("sheet");
+            sheet.setColumnWidth(0, 30 * 256);
+            sheet.createRow(0).createCell(0).setCellValue("😀 表情测试");
+
+            ByteArrayOutputStream pdfBytes = new ByteArrayOutputStream();
+            new ExcelToPdfConverter(workbook, null).convertToPdf(pdfBytes);
+
+            try (PDDocument document = Loader.loadPDF(pdfBytes.toByteArray())) {
+                assertTrue(extractText(document, 1, 1).contains("😀"), "非 BMP 的 emoji 应由 Emoji 字体回退渲染");
+            }
+        }
+    }
+
+    @Test
+    void shouldNotFailWhenFontCannotRenderCharacter() throws Exception {
+        // 单字体路径下，字体没有的字符应被丢弃，而不是抛异常导致整个转换失败
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage();
+            document.addPage(page);
+
+            PDFont font;
+            try (InputStream input = getClass().getResourceAsStream("/fonts/NotoSansSC-Regular.ttf")) {
+                font = PDType0Font.load(document, input);
+            }
+
+            try (PDPageContentStream contentStream = new PDPageContentStream(document, page)) {
+                CellTextRenderer.renderText(contentStream, font, 10f, "A\uE000B", Color.BLACK,
+                        20, 700, 200, 20, true, HorizontalAlignment.LEFT, VerticalAlignment.TOP);
             }
         }
     }

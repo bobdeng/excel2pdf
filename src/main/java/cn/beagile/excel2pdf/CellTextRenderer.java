@@ -2,7 +2,6 @@ package cn.beagile.excel2pdf;
 
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 
@@ -31,10 +30,7 @@ public class CellTextRenderer {
         setupClipping(contentStream, x, y, cellWidth, cellHeight);
         setupTextStyle(contentStream, font, fontSize, fontColor);
 
-        String safeText = stripNonBmpCharacters(text);
-        if (font != null) {
-            safeText = filterUnsupportedCharacters(safeText, font);
-        }
+        String safeText = font != null ? filterUnsupportedCharacters(text, font) : text;
         if (safeText.trim().isEmpty()) {
             contentStream.restoreGraphicsState();
             return;
@@ -290,7 +286,7 @@ public class CellTextRenderer {
                                               String text, Color fontColor, float x, float y,
                                               float cellWidth, float cellHeight, boolean autoWrap,
                                               HorizontalAlignment hAlign, VerticalAlignment vAlign) throws Exception {
-        String safeText = stripNonBmpCharacters(text);
+        String safeText = text;
         if (safeText.trim().isEmpty() || fonts.isEmpty()) {
             return;
         }
@@ -338,12 +334,14 @@ public class CellTextRenderer {
                 HorizontalAlignment.LEFT, VerticalAlignment.TOP);
     }
 
+    /**
+     * 过滤掉当前字体无法渲染的字符。
+     *
+     * <p>非 BMP 字符(绝大多数 emoji)在这里会被逐个码位判断：能渲染就保留，不能就丢弃。
+     * 单字体路径必须先过滤，否则 showText 会因缺少字形抛异常。</p>
+     */
     private static String filterUnsupportedCharacters(String text, PDFont font) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-
-        if (font instanceof PDType0Font) {
+        if (text == null || text.isEmpty() || font == null) {
             return text;
         }
 
@@ -363,21 +361,6 @@ public class CellTextRenderer {
             i += Character.charCount(codePoint);
         }
         return result.toString();
-    }
-
-    private static String stripNonBmpCharacters(String text) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            if (Character.charCount(cp) == 1) {
-                sb.appendCodePoint(cp);
-            }
-            i += Character.charCount(cp);
-        }
-        return sb.toString();
     }
 
     private static PDFont findFontForCharacter(String character, List<PDFont> fonts) {

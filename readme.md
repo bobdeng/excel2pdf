@@ -19,7 +19,7 @@
 ## 坐标
 
 ```groovy
-implementation 'cn.beagile.lib:excel2pdf:1.0.0'
+implementation 'cn.beagile.lib:excel2pdf:1.0.1'
 ```
 
 经 JitPack 使用：
@@ -30,7 +30,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.bobdeng:excel2pdf:1.0.0'
+    implementation 'com.github.bobdeng:excel2pdf:1.0.1'
 }
 ```
 
@@ -82,6 +82,11 @@ ExcelToPdfConverter.create(workbook, options).convertToPdf(outputStream);
   需要精确码位时对抽取结果做一次 NFKC 归一化即可。
 - **只转换单个工作表**：一次转换只处理一个 sheet（默认第一个），多 sheet 需要分别调用。
 - **图片仅支持 xlsx**：图片渲染依赖 `XSSFPicture`，xls 格式的图片不会输出。
+- **Emoji 是黑白轮廓**：Noto Emoji 只有矢量轮廓，PDFBox 不支持位图(sbix/CBDT)与彩色表(COLR/CPAL)字体，
+  所以系统自带的彩色 emoji 字体（Apple Color Emoji、Segoe UI Emoji）用不了。
+- **组合序列不会合成**：PDFBox 不做字形整形（GSUB），`👨‍👩‍👧` 会显示成三个并排的图形，
+  `🇨🇳` 会显示成两个字母 `C N`，`👍🏽` 的肤色修饰符会显示成方块。
+- **体积**：用到的 emoji 字形会被内嵌进字体子集，emoji 密集的表格 PDF 体积会明显变大。
 
 ## 字体
 
@@ -103,12 +108,12 @@ ExcelToPdfConverter.create(workbook, options).convertToPdf(outputStream);
 ./gradlew publish            # 发布到 mavenLocal 之外的仓库（按需配置）
 ```
 
-发布坐标：`cn.beagile.lib:excel2pdf:1.0.0`。
+发布坐标：`cn.beagile.lib:excel2pdf:1.0.1`。
 
 JitPack 发布需要仓库根目录有 `jitpack.yml`（已包含，指定 JDK 17），并打上同名版本标签：
 
 ```bash
-git tag 1.0.0 && git push origin 1.0.0
+git tag 1.0.1 && git push origin 1.0.1
 ```
 
 JitPack 首次构建需要几分钟，之后会缓存；构建成功后即可通过上面的坐标引用。
